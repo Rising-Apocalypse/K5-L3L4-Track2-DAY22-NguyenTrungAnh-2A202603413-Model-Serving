@@ -1,6 +1,6 @@
 {
- "max_mean_kld": null,
- "min_same_top_pct": null,
- "max_vi_drop_pts": null,
- "why": ""
+ "max_mean_kld": 0.05,
+ "min_same_top_pct": 90,
+ "max_vi_drop_pts": 5,
+ "why": "Q4 chỉ được ship nếu phân phối gần bản 16 bit (KLD ≤ 0,05, ≥ 90 % trùng token đầu) và trên 30 việc LogiX tiếng Việt mất không quá 5 điểm so với Q8_0: lệch nhiều hơn thì tài xế thấy sai."
 }

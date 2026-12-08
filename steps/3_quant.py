@@ -46,8 +46,8 @@ def read_gate() -> dict:
     return g
 
 
-def bench(model: str, repeats: int) -> dict:
-    out = subprocess.run([find("llama-bench"), "-m", model, "-p", "512", "-n", "128", "-r", str(repeats), "-o", "json"],
+def bench(model: str, repeats: int, extra: list[str]) -> dict:
+    out = subprocess.run([find("llama-bench"), "-m", model, "-p", "512", "-n", "128", "-r", str(repeats), "-o", "json", *extra],
                          capture_output=True, text=True, timeout=1800)
     if out.returncode != 0:
         raise SystemExit(f"llama-bench lỗi:\n{out.stderr[-1500:]}")
@@ -55,7 +55,7 @@ def bench(model: str, repeats: int) -> dict:
     pp = next(r for r in rows if r["n_prompt"] > 0)
     tg = next(r for r in rows if r["n_gen"] > 0)
     return {"pp512_tok_s": pp["avg_ts"], "pp512_std": pp["stddev_ts"], "tg128_tok_s": tg["avg_ts"], "tg128_std": tg["stddev_ts"],
-            "tg128_samples": tg["samples_ts"], "repeats": repeats, "model_type": tg.get("model_type"), "device": tg.get("gpu_info") or tg.get("cpu_info")}
+            "tg128_samples": tg["samples_ts"], "repeats": repeats, "bench_extra": extra, "n_gpu_layers": tg.get("n_gpu_layers"), "model_type": tg.get("model_type"), "device": tg.get("gpu_info") or tg.get("cpu_info")}
 
 
 _NUM = r"([-\d.]+)"
@@ -106,6 +106,7 @@ def main():
     ap.add_argument("--repeats", type=int, default=5)
     ap.add_argument("--reference", help="model so điểm tiếng Việt (mặc định: file lớn nhất trong --models)")
     ap.add_argument("--port", type=int, default=8792)
+    ap.add_argument("--bench-extra", default="", help='thêm cờ cho llama-bench, ví dụ "-fitt 1024" khi model lớn hơn VRAM')
     a = ap.parse_args()
     gate = read_gate()
     if not (a.kld_base or a.base_model):
@@ -116,7 +117,7 @@ def main():
     for m in a.models:
         name = Path(m).name
         print(f"… {name}: llama-bench ×{a.repeats}")
-        b = bench(m, a.repeats)
+        b = bench(m, a.repeats, a.bench_extra.split())
         print(f"… {name}: KLD ({a.chunks} chunk)")
         k = kld(m, base, a.ctx, a.chunks, ROOT / "results" / "logs" / f"kld-{Path(m).stem}.log")
         print(f"… {name}: 30 task tiếng Việt")
